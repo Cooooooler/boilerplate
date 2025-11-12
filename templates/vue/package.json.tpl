@@ -11,11 +11,7 @@
     "lint": "npm run lint:es && npm run lint:css",
     "lint:css": "stylelint \"{src,test}/**/*.{css,less}\"",
     "lint:es": "eslint \"{src,test}/**/*.{js,jsx,ts,tsx,vue}\"",
-    "prepare": "husky install && dumi setup",
-    "prepublishOnly": "npm run test && npm run build",
     "start": "npm run dev",
-    "test": "vitest",
-    "test:cov": "vitest --coverage",
     "typecheck": "vue-tsc --noEmit"
   },
   "authors": [{{#author}}

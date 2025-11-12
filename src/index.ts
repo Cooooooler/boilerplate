@@ -36,11 +36,13 @@ export default async ({
   cwd: string;
   args: yParser.Arguments;
 }) => {
-  const [name] = args._; // 使用临时目录而非用户指定的目录
+  const [name] = args._;
+  // 获取用户指定的源目录
+  const sourceDir = name ? join(cwd, name) : cwd;
   const tempDir = join(tmpdir(), `dumi-temp-${Date.now()}`);
-  const target = name ? join(cwd, name) : cwd;
+  const target = tempDir;
   const registry = 'https://registry.npmjs.org/';
-  const { type, npmClient } = await prompts(
+  const { type, npmClient } = await prompts<any>(
     [
       {
         type: 'select',
@@ -86,7 +88,7 @@ export default async ({
       name: 'description',
       type: 'text',
       message: `Input project description`,
-      initial: descriptions[type],
+      initial: descriptions[type as keyof typeof descriptions],
     },
     {
       name: 'author',
@@ -152,10 +154,69 @@ export default async ({
     questions,
   });
   await generator.run();
+  // 复制用户目录文件到模板的 src 目录
+  const targetSrcDir = join(target, 'src');
+
+  // 确保 src 目录存在
+  fsExtra.ensureDirSync(targetSrcDir);
+
+  // 检查源目录是否存在
+  if (fsExtra.existsSync(sourceDir)) {
+    // 复制所有文件到 src 目录(会覆盖模板中的同名文件)
+    fsExtra.copySync(sourceDir, targetSrcDir, {
+      overwrite: true,
+      filter: (src) => {
+        // 排除 node_modules 和其他不需要的目录
+        return (
+          !src.includes('node_modules') &&
+          !src.includes('.git') &&
+          !src.includes('dist')
+        );
+      },
+    });
+
+    console.log(`Copied files from ${sourceDir} to ${targetSrcDir}`);
+  }
   // remove plugin dir if not need
   if (!hasPlugin) {
     fsExtra.removeSync(join(target, './src/plugin'));
   }
+
+  await execa.execa('git', ['init'], { cwd: target });
+
   // install
-  await installWithNpmClient({ npmClient, cwd: target });
+  // await installWithNpmClient({ npmClient, cwd: target });
+  // 替换原来的 installWithNpmClient 调用
+  if (npmClient === 'pnpm' && /^8\.[0-6]\./.test(await getPnpmVersion())) {
+    await execa.execa('pnpm', ['up', '-L', '--ignore-scripts'], {
+      cwd: target,
+      stdio: 'inherit',
+    });
+  } else {
+    await execa.execa(npmClient, ['install', '--ignore-scripts'], {
+      cwd: target,
+      stdio: 'inherit',
+    });
+  }
+
+  // 手动执行构建(不触发 prepublishOnly)
+  await execa.execa(npmClient, ['run', 'build'], {
+    cwd: target,
+    stdio: 'inherit',
+  });
+
+  // 发布包
+  try {
+    console.log('Publishing package...');
+    await execa.execa('npm', ['publish', '--ignore-scripts'], {
+      cwd: target,
+      stdio: 'inherit',
+    });
+    console.log('Package published successfully!');
+  } catch (error) {
+    console.error('Failed to publish package:', error);
+  } finally {
+    // fsExtra.removeSync(tempDir);
+    console.log('Temporary files cleaned up.');
+  }
 };

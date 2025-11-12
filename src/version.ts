@@ -1,5 +1,3 @@
-const version = '0.0.1';
+const version = '2.1.13';
 
-export {
-    version
-}
+export { version };
