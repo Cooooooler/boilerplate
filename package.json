@@ -1,0 +1,40 @@
+{
+  "name": "superwo",
+  "version": "2.4.14",
+  "description": "Creator for dumi boilerplate",
+  "homepage": "https://github.com/umijs/dumi/tree/master/suites/boilerplate#readme",
+  "bugs": "https://github.com/umijs/dumi/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/umijs/dumi"
+  },
+  "license": "MIT",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "superwo": "bin/create-dumi.js"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "scripts": {
+    "build": "father build",
+    "dev": "father dev"
+  },
+  "devDependencies": {
+    "prettier-plugin-organize-imports": "^3.2.3",
+    "prettier-plugin-packagejson": "^2.4.5"
+  },
+  "dependencies": {
+    "@umijs/utils": "^4.0.84",
+    "father": "^4.6.7",
+    "prettier": "^3.6.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "authors": [
+    "PeachScript <scdzwyxst@gmail.com> (https://github.com/PeachScript)"
+  ]
+}
